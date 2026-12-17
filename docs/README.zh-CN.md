@@ -44,6 +44,11 @@
   便携版内置更新会从 `iceblyte/portable-releases` 下载并校验安装包；Scoop 安装仅提示执行
   `scoop update bongocat-c`。
 
+  本版本不要求管理员权限，启动时不会弹出管理员权限提示。如果手动以管理员身份运行，数据仍保存在
+  `data` 目录；但若在 exe 的「属性 → 兼容性」中勾选「以管理员身份运行此程序」，Windows 会在注册表
+  `HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers` 中为 exe 路径写入兼容性
+  标记。该标记位于便携目录之外，取消勾选（或删除该值）才能保持删除目录即完全清理。
+
 ## 🛠️ 从源码构建
 
 BongoCat 使用 CMake，需要 C11 编译器、C++17 编译器、CMake 3.24 或更高版本，以及桌面 OpenGL 开发文件。默认情况下，SDL3、yyjson、stb、miniaudio 和 Nuklear 会在配置阶段自动下载，因此首次配置需要网络连接。

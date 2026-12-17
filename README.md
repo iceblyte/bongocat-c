@@ -78,6 +78,14 @@
   shortcut in the Startup folder (no registry changes). Portable builds update from
   `iceblyte/portable-releases`; Scoop builds point to `scoop update bongocat-c`.
 
+  BongoCat C does not require administrator privileges and shows no elevation prompt. If you launch
+  it as administrator manually, data still stays in the `data` folder. Note that ticking
+  "Run this program as an administrator" in the executable's Compatibility properties makes Windows
+  store a compatibility flag under
+  `HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers`, outside the portable
+  folder; uncheck it (or remove that value) to keep deleting the folder sufficient for a clean
+  removal.
+
 ## 🛠️ Build From Source
 
 BongoCat uses CMake and requires a C11 compiler, a C++17 compiler, CMake 3.24
