@@ -6,6 +6,8 @@
 #include <ctype.h>
 #include <string.h>
 #include <windows.h>
+#include <objbase.h>
+#include <shlobj.h>
 
 static HANDLE instance_mutex;
 static HANDLE instance_wake_event;
@@ -94,36 +96,77 @@ void bongo_cat_platform_single_instance_end(void) {
     instance_mutex = NULL;
 }
 
+static bool startup_link_path(wchar_t *path, size_t capacity) {
+    wchar_t appdata[MAX_PATH];
+    DWORD length = GetEnvironmentVariableW(L"APPDATA", appdata, MAX_PATH);
+    if (!length || length >= MAX_PATH) return false;
+    int written = swprintf(path, capacity,
+        L"%ls\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\BongoCat C.lnk",
+        appdata);
+    return written > 0 && (size_t)written < capacity;
+}
+
+static bool write_startup_link(const wchar_t *path, BongoCatError *error) {
+    wchar_t executable[BONGO_CAT_PATH_CAP];
+    DWORD length = GetModuleFileNameW(NULL, executable, BONGO_CAT_PATH_CAP);
+    if (!length || length >= BONGO_CAT_PATH_CAP) {
+        bongo_cat_error_set(error, BONGO_CAT_ERROR_PLATFORM,
+            "Cannot determine executable path");
+        return false;
+    }
+    wchar_t directory[BONGO_CAT_PATH_CAP];
+    swprintf(directory, BONGO_CAT_PATH_CAP, L"%ls", executable);
+    wchar_t *separator = wcsrchr(directory, L'\\');
+    if (separator) *separator = L'\0';
+    IShellLinkW *link = NULL;
+    HRESULT result = CoCreateInstance(&CLSID_ShellLink, NULL,
+        CLSCTX_INPROC_SERVER, &IID_IShellLinkW, (void **)&link);
+    if (FAILED(result) || !link) {
+        bongo_cat_error_set(error, BONGO_CAT_ERROR_PLATFORM,
+            "Cannot create startup shortcut");
+        return false;
+    }
+    bool ok = SUCCEEDED(link->lpVtbl->SetPath(link, executable)) &&
+        SUCCEEDED(link->lpVtbl->SetArguments(link, L"--autostart")) &&
+        SUCCEEDED(link->lpVtbl->SetWorkingDirectory(link, directory)) &&
+        SUCCEEDED(link->lpVtbl->SetDescription(link, L"BongoCat C")) &&
+        SUCCEEDED(link->lpVtbl->SetIconLocation(link, executable, 0));
+    IPersistFile *file = NULL;
+    if (ok && SUCCEEDED(link->lpVtbl->QueryInterface(link,
+        &IID_IPersistFile, (void **)&file)) && file) {
+        ok = SUCCEEDED(file->lpVtbl->Save(file, path, TRUE));
+        file->lpVtbl->Release(file);
+    } else ok = false;
+    link->lpVtbl->Release(link);
+    if (!ok) bongo_cat_error_set(error, BONGO_CAT_ERROR_PLATFORM,
+        "Cannot write startup shortcut");
+    return ok;
+}
+
 BongoCatResult bongo_cat_platform_set_autostart(bool enabled,
     BongoCatError *error) {
-    HKEY key;
-    LONG result = RegCreateKeyExW(HKEY_CURRENT_USER,
-        L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0, NULL, 0,
-        KEY_SET_VALUE, NULL, &key, NULL);
-    if (result != ERROR_SUCCESS) {
+    wchar_t path[BONGO_CAT_PATH_CAP + 64];
+    if (!startup_link_path(path, sizeof(path) / sizeof(path[0]))) {
         bongo_cat_error_set(error, BONGO_CAT_ERROR_PLATFORM,
-            "Cannot open autostart registry key");
+            "Cannot locate the Startup folder");
         return BONGO_CAT_ERROR_PLATFORM;
     }
-    if (enabled) {
-        wchar_t executable[BONGO_CAT_PATH_CAP];
-        DWORD length = GetModuleFileNameW(NULL, executable, BONGO_CAT_PATH_CAP);
-        if (!length || length >= BONGO_CAT_PATH_CAP) {
-            RegCloseKey(key); bongo_cat_error_set(error,
-                BONGO_CAT_ERROR_PLATFORM, "Cannot determine executable path");
-            return BONGO_CAT_ERROR_PLATFORM;
-        }
-        wchar_t command[BONGO_CAT_PATH_CAP + 20];
-        swprintf(command, BONGO_CAT_PATH_CAP + 20, L"\"%ls\" --autostart", executable);
-        result = RegSetValueExW(key, BONGO_CAT_NAME_W, 0, REG_SZ,
-            (const BYTE *)command, (DWORD)((wcslen(command) + 1) * sizeof(wchar_t)));
-    } else result = RegDeleteValueW(key, BONGO_CAT_NAME_W);
-    RegCloseKey(key);
-    if (result != ERROR_SUCCESS && result != ERROR_FILE_NOT_FOUND) {
+    if (!enabled) {
+        if (DeleteFileW(path) || GetLastError() == ERROR_FILE_NOT_FOUND)
+            return BONGO_CAT_OK;
         bongo_cat_error_set(error, BONGO_CAT_ERROR_PLATFORM,
-            "Cannot update autostart setting");
+            "Cannot remove startup shortcut");
         return BONGO_CAT_ERROR_PLATFORM;
     }
-    return BONGO_CAT_OK;
+    HRESULT init = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    bool uninitialize = SUCCEEDED(init);
+    if (FAILED(init) && init != RPC_E_CHANGED_MODE) {
+        bongo_cat_error_set(error, BONGO_CAT_ERROR_PLATFORM,
+            "Cannot initialize COM for the startup shortcut");
+        return BONGO_CAT_ERROR_PLATFORM;
+    }
+    bool ok = write_startup_link(path, error);
+    if (uninitialize) CoUninitialize();
+    return ok ? BONGO_CAT_OK : BONGO_CAT_ERROR_PLATFORM;
 }
 #endif

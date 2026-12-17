@@ -27,6 +27,23 @@
 
   从 [GitHub Releases](https://github.com/vladelaina/BongoCat/releases/latest) 下载最新版本。
 
+- 便携版与 Scoop（Windows）
+
+  本 fork 在 [portable-releases](https://github.com/iceblyte/portable-releases) 发布名为
+  `bongocat-c-v<版本>-windows-x64.zip` 的 Windows 便携包。解压后运行 `BongoCat.exe` 即可，所有数据保存在
+  可执行文件旁的 `data` 目录中，删除文件夹即可完全卸载并清除数据。
+
+  ```powershell
+  scoop bucket add iceblyte https://github.com/iceblyte/scoop-bucket
+  scoop install iceblyte/bongocat-c
+  scoop update iceblyte/bongocat-c
+  ```
+
+  Scoop 会将数据持久化在 `%USERPROFILE%\scoop\persist\bongocat-c\data`，开始菜单快捷方式为
+  `Scoop Apps\BongoCat C.lnk`。开机自启通过 Startup 文件夹中的 `BongoCat C.lnk` 快捷方式实现（不写注册表）。
+  便携版内置更新会从 `iceblyte/portable-releases` 下载并校验安装包；Scoop 安装仅提示执行
+  `scoop update bongocat-c`。
+
 ## 🛠️ 从源码构建
 
 BongoCat 使用 CMake，需要 C11 编译器、C++17 编译器、CMake 3.24 或更高版本，以及桌面 OpenGL 开发文件。默认情况下，SDL3、yyjson、stb、miniaudio 和 Nuklear 会在配置阶段自动下载，因此首次配置需要网络连接。

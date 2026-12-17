@@ -89,5 +89,9 @@ void bongo_cat_runtime_flow_update(BongoCatApp *app, uint64_t now);
 void bongo_cat_config_store_initialize(BongoCatApp *app);
 void bongo_cat_config_store_update(BongoCatApp *app, uint64_t now);
 void bongo_cat_config_store_flush(BongoCatApp *app);
+bool bongo_cat_update_apply_mode(int argc, char **argv, int *exit_code);
+bool bongo_cat_update_check_async(BongoCatApp *app);
+void bongo_cat_update_poll(BongoCatApp *app);
+void bongo_cat_update_shutdown(BongoCatApp *app);
 
 #endif

@@ -128,9 +128,18 @@ static bool locate_data_root(BongoCatApp *app, BongoCatError *error) {
             "The selected data directory is not writable: %s", app->data_root);
         return false;
     }
-    char *preferred = SDL_GetPrefPath("BongoCat", BONGO_CAT_NAME);
-    bool found = use_root(app, preferred);
-    SDL_free(preferred);
+    bool found = false;
+#ifdef _WIN32
+    const char *base = SDL_GetBasePath();
+    char portable[BONGO_CAT_PATH_CAP];
+    if (base && bongo_cat_path_join(portable, sizeof(portable), base, "data"))
+        found = use_root(app, portable);
+#endif
+    if (!found) {
+        char *preferred = SDL_GetPrefPath("BongoCat", BONGO_CAT_NAME);
+        found = use_root(app, preferred);
+        SDL_free(preferred);
+    }
     char fallback[BONGO_CAT_PATH_CAP];
     const char *home = SDL_GetUserFolder(SDL_FOLDER_HOME);
     if (!found && home && bongo_cat_path_join(fallback, sizeof(fallback),

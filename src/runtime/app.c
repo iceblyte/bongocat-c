@@ -56,6 +56,12 @@ static bool initialize(BongoCatApp *app, int argc, char **argv, BongoCatError *e
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Session ignored: %s", error->message);
     *error = (BongoCatError){0};
     bongo_cat_config_store_initialize(app);
+    if (app->config.app.autostart) {
+        BongoCatError startup_error = {0};
+        if (bongo_cat_platform_set_autostart(true, &startup_error) != BONGO_CAT_OK)
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Autostart shortcut refresh failed: %s",
+                startup_error.message);
+    }
     if (app->smoke_language >= 0)
         app->config.app.language = (BongoCatLanguage)app->smoke_language;
     if (app->smoke_theme >= 0) app->config.app.theme = (BongoCatTheme)app->smoke_theme;
@@ -244,7 +250,8 @@ static void loop(BongoCatApp *app) {
         }
         bongo_cat_preferences_input_end(app->preferences);
         take_instance_wake(app);
-        uint64_t now = SDL_GetTicksNS(); bongo_cat_window_update_wheel_animation(app, now);
+        uint64_t now = SDL_GetTicksNS(); bongo_cat_update_poll(app);
+        bongo_cat_window_update_wheel_animation(app, now);
         bongo_cat_window_update_display_recovery(app, now);
         bongo_cat_runtime_flow_update(app, now);
         bongo_cat_window_apply_pending_resize(app);
@@ -265,6 +272,7 @@ static void loop(BongoCatApp *app) {
 }
 static void shutdown(BongoCatApp *app) {
     bongo_cat_config_store_flush(app);
+    bongo_cat_update_shutdown(app);
     bongo_cat_preferences_destroy(app->preferences);
     bongo_cat_i18n_destroy(app->i18n); bongo_cat_tray_destroy(app->tray);
     bongo_cat_gamepads_set_enabled(app, false);
@@ -276,6 +284,8 @@ static void shutdown(BongoCatApp *app) {
 }
 
 int bongo_cat_app_run(int argc, char **argv) {
+    int update_exit = 0;
+    if (bongo_cat_update_apply_mode(argc, argv, &update_exit)) return update_exit;
     if (!bongo_cat_platform_single_instance_begin()) return 0;
     BongoCatApp *app = calloc(1, sizeof(*app));
     if (!app) {

@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
-project(BongoCat VERSION 0.1.0 DESCRIPTION "BongoCat" HOMEPAGE_URL "https://bongocat.pet" LANGUAGES C CXX)
+project(BongoCat VERSION 1.15.0 DESCRIPTION "BongoCat" HOMEPAGE_URL "https://bongocat.pet" LANGUAGES C CXX)
+add_compile_definitions(BONGO_CAT_VERSION="${PROJECT_VERSION}")
 include(FetchContent)
 include(CTest)
 option(BONGO_CAT_FETCH_DEPS "Download pinned open-source dependencies" ON)
@@ -89,6 +90,7 @@ add_library(bongo_cat_runtime STATIC
   src/runtime/memory_policy.c src/runtime/mouse.c src/runtime/mouse_mapping.c
   src/runtime/model_files.c src/runtime/model_update.c
   src/runtime/model_storage.c
+  src/runtime/update.c
   src/runtime/model_import.c
   src/runtime/model_import_package.c
   src/runtime/model_import_discovery.c
@@ -150,8 +152,8 @@ if(WIN32)
     src/platform/windows_startup.c src/platform/windows_borderless.c src/platform/windows_capture.c
     src/platform/windows_pointer.c src/platform/windows_direct_input.c src/platform/windows_input.c src/platform/windows_popup.c
     src/platform/windows_layered.c src/platform/windows_tray.c
-    src/platform/windows_assets.c)
-  target_link_libraries(bongo_cat_runtime PRIVATE dinput8 dxguid dwmapi ole32 shell32 user32 uuid windowscodecs)
+    src/platform/windows_assets.c src/platform/windows_update.c src/platform/windows_update_install.c src/platform/windows_update_apply.c)
+  target_link_libraries(bongo_cat_runtime PRIVATE dinput8 dxguid dwmapi ole32 shell32 user32 uuid windowscodecs winhttp)
 elseif(APPLE)
   enable_language(OBJC)
   target_sources(bongo_cat_runtime PRIVATE src/platform/macos.m src/platform/macos_input.m

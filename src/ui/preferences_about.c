@@ -6,6 +6,7 @@
 #include "ui_animation.h"
 #include "ui_paint.h"
 #include "ui_icons.h"
+#include "../runtime/runtime.h"
 
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -188,11 +189,9 @@ static void footer(BongoCatPreferences *value, struct nk_context *context,
         nk_rgb(255, 255, 255));
     link_cursor(context, update_button);
     if (hit(context, update_button)) {
-        char message[160];
-        snprintf(message, sizeof(message), "%s v%s", tr(value,
-            "native.support.latest", "Already up to date"),
-            BONGO_CAT_VERSION);
-        bongo_cat_preferences_notice_show(value->app, message, false);
+        if (bongo_cat_update_check_async(value->app))
+            bongo_cat_preferences_notice_show(value->app, tr(value,
+                "native.support.checking", "Checking for updates…"), false);
     }
     struct nk_rect feedback_link = nk_rect(actions_x + update_width + 14,
         actions_y, feedback_width, 36);

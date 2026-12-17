@@ -13,7 +13,7 @@
 #define BONGO_CAT_APP_ID "com.bongocat.desktop"
 #define BONGO_CAT_NAME_W L"BongoCat"
 #define BONGO_CAT_PET_WINDOW_TITLE_W L"BongoCat - Pet"
-#define BONGO_CAT_VERSION "0.1.0"
+/* BONGO_CAT_VERSION is injected by CMake from the project version. */
 #define BONGO_CAT_PATH_CAP 1024
 #define BONGO_CAT_ID_CAP 128
 #define BONGO_CAT_SHORTCUT_CAP 128

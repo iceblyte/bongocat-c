@@ -60,6 +60,24 @@
 
   Download the latest release from [GitHub Releases](https://github.com/vladelaina/BongoCat/releases/latest).
 
+- Portable and Scoop (Windows)
+
+  The fork publishes a portable Windows archive as `bongocat-c-v<version>-windows-x64.zip` in
+  [portable-releases](https://github.com/iceblyte/portable-releases). Extract it and run
+  `BongoCat.exe`; application data is kept in the `data` folder beside the executable, and deleting
+  the folder removes the application and its data.
+
+  ```powershell
+  scoop bucket add iceblyte https://github.com/iceblyte/scoop-bucket
+  scoop install iceblyte/bongocat-c
+  scoop update iceblyte/bongocat-c
+  ```
+
+  Scoop persists data in `%USERPROFILE%\scoop\persist\bongocat-c\data` and creates the Start Menu
+  shortcut `Scoop Apps\BongoCat C.lnk`. Start at login is implemented with the `BongoCat C.lnk`
+  shortcut in the Startup folder (no registry changes). Portable builds update from
+  `iceblyte/portable-releases`; Scoop builds point to `scoop update bongocat-c`.
+
 ## 🛠️ Build From Source
 
 BongoCat uses CMake and requires a C11 compiler, a C++17 compiler, CMake 3.24
